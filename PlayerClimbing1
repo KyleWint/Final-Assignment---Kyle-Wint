@@ -5,66 +5,147 @@ using UnityEngine;
 public class PlayerClimbing1 : MonoBehaviour
 {
     [SerializeField] private float speed = 5f;
-    Rigidbody rb;
-
-    // State variable to track if the player is attached to the wall
+    private Rigidbody rb;
     private bool isAttached = true;
+    private Vector2 inputDirection;
+
+    [SerializeField] private Transform groundCheckTransform;
+    [SerializeField] private float groundCheckRadius = 0.2f;
+    [SerializeField] private LayerMask groundLayer;
+    private bool isGrounded;
+    //tracks if the player is on the ground or not
+
+    [SerializeField] private float wallSnapDistance = 8f;
+    [SerializeField] private float snapSpeed = 10f;
+    //snap to wall speed and snap distance (so I dont snap to the wall a mile away from where it is supposed to)
+
+    private float dropCooldownTimer = 0f;
+    //creates a cooldown timer
+    //says 0 but thats a set up for the dropcooldown duration
+
+    [SerializeField] private float dropCooldownDuration = 0.5f;
+    // prevents the player from immediately attaching to a wall again after detaching.
+    private readonly Collider[] groundCheckResults = new Collider[1];
+    // used for the ground detection system
+    // prevents race conditions (yay) <---
+
+    private Transform myTransform;
+
+    //creates a variable that stores rotation, scale, and position
+
+    private const float AttachMargin = 0.51f;
+    // adds a constant float value
 
     void Start()
     {
+        myTransform = transform;
         rb = GetComponent<Rigidbody>();
         rb.useGravity = false;
     }
+    // turns off gravity at the start since you are on the wall for the playtest
 
     void Update()
     {
-        // Capture input in Update so frame drops don't miss the button press
+        if (dropCooldownTimer > 0)
+        {
+            dropCooldownTimer -= Time.deltaTime;
+        }
+
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            // Toggle the attachment state
             isAttached = !isAttached;
-
-            // Optional: Re-enable gravity if detached, or keep it off depending on your game's physics
             rb.useGravity = !isAttached;
+
+            if (!isAttached)
+            {
+                dropCooldownTimer = dropCooldownDuration;
+            }
         }
+        //changes gravity depending on if you press space or not
+
+        float h = Input.GetAxisRaw("Horizontal");
+        float v = Input.GetAxisRaw("Vertical");
+
+        inputDirection.x = h;
+        inputDirection.y = v;
+        SquareToCircle(ref inputDirection);
     }
+        //movement system moved to void Update instead of FixedUpdate
 
     void FixedUpdate()
     {
-        float h = Input.GetAxis("Horizontal");
-        float v = Input.GetAxis("Vertical");
-        Vector2 input = SquareToCircle(new Vector2(h, v));
+        float fixedDelta = Time.fixedDeltaTime;
 
-        // Only search for and stick to the wall if the player is attached
-        if (isAttached)
+        if (groundCheckTransform != null)
+        {
+            int hits = Physics.OverlapSphereNonAlloc(groundCheckTransform.position, groundCheckRadius, groundCheckResults, groundLayer);
+            isGrounded = hits > 0;
+        }
+        // (is the player on ground? Yes or no?) code
+        else
+        {
+            isGrounded = true;
+        }
+
+        if (isAttached && !isGrounded && dropCooldownTimer <= 0)
+        {
+            isAttached = false;
+            rb.useGravity = true;
+        }
+        // changes gravity if on ground to true
+
+        bool isCurrentlySnapped = false;
+
+        if (isAttached && dropCooldownTimer <= 0)
         {
             RaycastHit hit;
-            if (Physics.Raycast(transform.position, transform.forward, out hit))
+
+            if (Physics.Raycast(myTransform.position, myTransform.forward, out hit, wallSnapDistance))
             {
+                isCurrentlySnapped = true;
+
                 Quaternion targetRotation = Quaternion.LookRotation(-hit.normal);
-
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation,
-                    targetRotation,
-                    5f * Time.fixedDeltaTime);
-                // the above code FIXES THE SNAPPING TO FACES yay
-                rb.position = Vector3.Lerp(rb.position, hit.point + hit.normal * 0.51f, 10f * Time.fixedDeltaTime);
+                myTransform.rotation = Quaternion.Slerp(myTransform.rotation, targetRotation, 5f * fixedDelta);
+                Vector3 targetPosition = hit.point + (hit.normal * AttachMargin);
+                rb.position = Vector3.MoveTowards(rb.position, targetPosition, snapSpeed * fixedDelta);
             }
+        }
+                // this entire code section eases the rotation of the faces so that it doesnt look snappy and weird when turning
 
-            // Move relative to the wall face
-            rb.linearVelocity = transform.TransformDirection(input) * speed;
+        if (isCurrentlySnapped)
+        {
+            rb.linearVelocity = myTransform.TransformDirection(inputDirection) * speed;
         }
         else
         {
-            // Detached behavior: standard 3D or 2D movement when free-falling/moving away
-            // Currently set to move relative to world coordinates, but you can adjust this to your needs
-            Vector3 moveDirection = new Vector3(input.x, 0, input.y);
-            rb.linearVelocity = moveDirection * speed;
+            Vector3 currentVelocity = rb.linearVelocity;
+            rb.linearVelocity = new Vector3(inputDirection.x * speed, currentVelocity.y, inputDirection.y * speed);
         }
     }
 
-    Vector2 SquareToCircle(Vector2 input)
+    void SquareToCircle(ref Vector2 input)
     {
-        return (input.sqrMagnitude >= 1f) ? input.normalized : input;
+        if (input.sqrMagnitude >= 1f)
+        {
+            input.Normalize();
+        }
     }
+            //makes it so that you go 1f going diagonal (since without this you go faster when moving diagonal)
+
+    private void OnDrawGizmosSelected()
+    {
+        if (groundCheckTransform != null)
+        {
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(groundCheckTransform.position, groundCheckRadius);
+        }
+
+        if (myTransform != null)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawRay(myTransform.position, myTransform.forward * wallSnapDistance);
+        }
+    }
+    // back end gizmos so that I can see the distance my raycast travels when against a wall. (could technically remove)
+    // used for debugging (which I used during this one as I had to deal with wall snapping distances
 }
