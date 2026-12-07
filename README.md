@@ -1,21 +1,20 @@
-# Project-2-Sprint-2-Execution-DevLog
+# Final Assignment: Project Completion, Polish, & Final Build
+
 DevLog (Journal Log)
 
 Date & Milestone Target: What were you working on during this entry?
-11/13/2026
-- I was working on readding my code as my unity file corrupted. Luckily it wasn't too challenging as I documented my previous code.
+12/2/2026 - 12/6/2026
 
-11/14/2026-11/15/2026
-- I spend a majority of my time researching and learning about slerp and how it helps prevent the choppy movements when rotating to different faces.
+- For the majority of my time I worked on readjusting my code to be bug free as best as I could. I believe with my current code I have succeeded in completing all issues with my code. There are no longer the bugs that I expected and my code is far more polished than it has ever been. I allowed for the gravity to work when getting off the wall so that the wall has real physics applied to it. In addition to this, I also fixed wall snapping issues so that I can adjust the distance my raycast travels.
 
 Features Completed & Progress: What got implemented and merged into the project?
-- What I implemented into my project was the movement system being less choppy.
+- What I implemented into my project was a fixed gravity system and an adjusted raycast system. (I worked on fixing up the code not adding new things)
   
 What technical hurdles or architectural road blocks did you run into?
-- Some technical hurdles I had were not having a smooth enough rotation when changing faces.
+- I honestly didn't have too many roadblocks aside from forgetting to save my code and wondering why my code isn't fixing. If I had to choose something that was different was adjusting the raycast. I spent time looking through some forums trying to figure it out.
 
 How did you solve them?
-- To solve this, as stated earlier I learned about slerp which I used to replace my old and outdated code.
+- I used gizmos as a way to solve this as I was able to see the distance of my raycast.
 
 Did you have to adjust your sprint scope mid-week? Why?
-- Something I had to put on pause for my code was my switching between climbing and walking systems. Currently, I can walk on the air if I get off the wall before reaching the ground. I partially believe this is due to gravity but I didn't have enough time to check and confirm this.
+- I didn't adjust my sprint scope mid-week. I wanted to complete as much as I could and I believe I achieved a satifactory result.
